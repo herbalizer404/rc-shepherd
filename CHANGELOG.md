@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.1
 
 - `install.sh` always reinstalls: running it again, or with `--ref`, now installs that commit even when the version number did not change (pip kept the installed copy).
 
