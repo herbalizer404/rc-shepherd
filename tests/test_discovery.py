@@ -6,6 +6,7 @@ import pytest
 from conftest import fake_proc
 from rc_shepherd import procscan
 from rc_shepherd.discovery import (
+    HOME_REASON,
     DiscoveryError,
     discover,
     encode_project_path,
@@ -119,26 +120,33 @@ def test_default_serves_claude_projects_anywhere_in_home(load, projects, home, t
     projects.write()
     result = by_name(discover(load("")))
     assert result == {"x": (True, "has Claude sessions"), "y": (True, "has Claude sessions"),
-                      home.name: (False, "no Claude sessions")}
+                      home.name: (False, HOME_REASON)}
     assert worktree.is_dir()
     # A narrower root and a depth limit are optional filters.
     result = by_name(discover(load('[discovery]\nroots = ["~/projects"]\ndepth = 1\n')))
     assert "x" not in result and "y" not in result and result["never-opened"][0] is False
 
 
-def test_the_home_folder_is_served_by_default(load, projects, home):
+def test_include_roots_serves_a_root_but_never_the_home_folder(load, projects, home):
     projects.add("x")
     projects.data[str(home)] = {"hasTrustDialogAccepted": True}
     projects.write()
     transcripts = home / ".claude" / "projects" / encode_project_path(str(home))
     transcripts.mkdir(parents=True)
     (transcripts / "s.jsonl").write_text("{}")
-    assert by_name(discover(load(""))) == {"x": (True, "has Claude sessions"),
-                                           home.name: (True, "has Claude sessions")}
-    assert by_name(discover(load("[discovery]\ninclude_roots = false\n"))) == {"x": (True, "has Claude sessions")}
-    projects.data[str(home)] = {"hasTrustDialogAccepted": False}  # still decided by Claude's trust
+    # Even trusted with sessions, the home folder cannot host Remote Control: Claude Code
+    # never saves its trust. Declaring it does not help either.
+    result = by_name(discover(load(f'[[project]]\npath = "{home}"\n')))
+    assert result == {"x": (True, "has Claude sessions"), home.name: (False, HOME_REASON)}
+    projects_root = home / "projects"
+    projects.data[str(projects_root)] = {"hasTrustDialogAccepted": True}
     projects.write()
-    assert by_name(discover(load("")))[home.name][0] is False
+    hub = home / ".claude" / "projects" / encode_project_path(str(projects_root))
+    hub.mkdir(parents=True)
+    (hub / "s.jsonl").write_text("{}")
+    cfg = '[discovery]\nroots = ["~/projects"]\n'
+    assert by_name(discover(load(cfg)))["projects"] == (True, "has Claude sessions")
+    assert "projects" not in by_name(discover(load(cfg + "include_roots = false\n")))
 
 
 def test_unreadable_root_is_skipped(load, projects, home, monkeypatch):

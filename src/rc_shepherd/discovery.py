@@ -12,6 +12,8 @@ from pathlib import Path
 from rc_shepherd.config import Config, ServerOptions
 from rc_shepherd.units import format_duration
 
+HOME_REASON = "home folder: Claude Code never saves its trust, so Remote Control cannot run there"
+
 
 class DiscoveryError(Exception):
     """Claude's state could not be read; callers keep their current projects."""
@@ -126,6 +128,8 @@ def discover(cfg: Config, now: float | None = None) -> list[Candidate]:
         reason = None
         if entry is not None and not entry.enabled:
             reason = "disabled in config"
+        elif path == cfg.paths.home:
+            reason = HOME_REASON
         elif entry is None and (pattern := _first_match(d.deny, path, cfg.paths.home)):
             reason = f"deny: {pattern}"
         elif entry is None and d.allow and not _first_match(d.allow, path, cfg.paths.home):

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- The home folder is never served, and `list` and `doctor` say why: Claude Code never saves the trust of the home folder, so `claude remote-control` refuses to run there. 0.5.1 wrongly documented that it would be served. `include_roots` still serves other roots (such as `~/projects`). For sessions not tied to one project, use a trusted folder such as `~/hub`.
+
 ## 0.5.1
 
 - `include_roots` defaults to `true`: the home folder itself is served like any project once Claude Code trusts it and it has sessions. Set `include_roots = false` to serve only the projects below the roots.
