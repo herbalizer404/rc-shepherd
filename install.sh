@@ -169,10 +169,11 @@ main() {
             uv venv --quiet --python "$PYTHON" "$VENV"
         fi
     fi
+    # Reinstall every time: the same version number can come from another commit or tag.
     if [ -x "$VENV/bin/pip" ]; then
-        PIP_DISABLE_PIP_VERSION_CHECK=1 "$VENV/bin/pip" install --quiet --upgrade "$SOURCE"
+        PIP_DISABLE_PIP_VERSION_CHECK=1 "$VENV/bin/pip" install --quiet --upgrade --force-reinstall "$SOURCE"
     else
-        uv pip install --quiet --python "$VENV/bin/python" --upgrade "$SOURCE"
+        uv pip install --quiet --python "$VENV/bin/python" --reinstall "$SOURCE"
     fi
     version=$("$VENV/bin/rc-shepherd" --version)
 

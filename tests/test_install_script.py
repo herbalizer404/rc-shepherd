@@ -177,6 +177,25 @@ def test_full_install_upgrade_and_uninstall(sandbox, tmp_path):
     result = run({**env, "RC_SHEPHERD_CGROUP": str(inside)}, "--yes")
     assert "will disconnect" in result.stdout and "--no-block restart rc-shepherd.service" in log.read_text()
 
+    # Same version from another commit of a git source (e.g. main, then --ref vX.Y.Z):
+    # pip keeps an installed version unless forced, so the other commit must still be installed.
+    repo = tmp_path / "repo"
+    shutil.copytree(ROOT, repo, ignore=shutil.ignore_patterns(".git", ".venv", "*cache*", "coverage"))
+    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
+    subprocess.run([*git, "add", "-A"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "one"], check=True)
+    subprocess.run([*git, "tag", "first"], check=True)
+    cli_file = repo / "src" / "rc_shepherd" / "cli.py"
+    cli_file.write_text(cli_file.read_text() + "\n# marker from another commit\n")
+    subprocess.run([*git, "commit", "-q", "-am", "two"], check=True)
+    installed = venv / "lib"
+    for ref, marked in (("first", False), ("main", True), ("first", False)):
+        result = run(env, "--no-service", "--source", f"git+file://{repo}@{ref}")
+        assert result.returncode == 0, result.stderr
+        text = next(installed.glob("python3*/site-packages/rc_shepherd/cli.py")).read_text()
+        assert ("marker from another commit" in text) is marked, ref
+
     unit.write_text(unit.read_text().replace(str(venv), "/elsewhere"))
     assert "the service runs another installation" in run(env, "--yes").stderr
     result = run({**env, "RC_SHEPHERD_TTY": answer(tmp_path, "\n")}, "--uninstall", "--purge")

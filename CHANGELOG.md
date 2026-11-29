@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `install.sh` always reinstalls: running it again, or with `--ref`, now installs that commit even when the version number did not change (pip kept the installed copy).
+
 ## 0.4.0
 
 - `install.sh`: one-line install (`curl ... | sh`) into a dedicated virtual environment, with upgrade, `--uninstall` and `--purge`; installs bash completion and offers to install or restart the service.
