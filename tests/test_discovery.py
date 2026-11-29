@@ -115,29 +115,30 @@ def test_default_serves_claude_projects_anywhere_in_home(load, projects, home, t
     projects.add("never-opened", trust=None, transcripts=False)
     worktree = projects.add("wt", root=home / "projects" / "team" / "x" / ".claude" / "worktrees")
     projects.add("cached", root=home / ".cache")
-    projects.data[str(home)] = {"hasTrustDialogAccepted": True}  # a root is never served itself
+    projects.data[str(home)] = {"hasTrustDialogAccepted": True}  # trusted, but no session there yet
     projects.write()
     result = by_name(discover(load("")))
-    assert result == {"x": (True, "has Claude sessions"), "y": (True, "has Claude sessions")}
+    assert result == {"x": (True, "has Claude sessions"), "y": (True, "has Claude sessions"),
+                      home.name: (False, "no Claude sessions")}
     assert worktree.is_dir()
     # A narrower root and a depth limit are optional filters.
     result = by_name(discover(load('[discovery]\nroots = ["~/projects"]\ndepth = 1\n')))
     assert "x" not in result and "y" not in result and result["never-opened"][0] is False
 
 
-def test_include_roots_serves_the_home_folder(load, projects, home):
+def test_the_home_folder_is_served_by_default(load, projects, home):
     projects.add("x")
     projects.data[str(home)] = {"hasTrustDialogAccepted": True}
     projects.write()
     transcripts = home / ".claude" / "projects" / encode_project_path(str(home))
     transcripts.mkdir(parents=True)
     (transcripts / "s.jsonl").write_text("{}")
-    assert by_name(discover(load(""))) == {"x": (True, "has Claude sessions")}
-    result = by_name(discover(load("[discovery]\ninclude_roots = true\n")))
-    assert result == {"x": (True, "has Claude sessions"), home.name: (True, "has Claude sessions")}
+    assert by_name(discover(load(""))) == {"x": (True, "has Claude sessions"),
+                                           home.name: (True, "has Claude sessions")}
+    assert by_name(discover(load("[discovery]\ninclude_roots = false\n"))) == {"x": (True, "has Claude sessions")}
     projects.data[str(home)] = {"hasTrustDialogAccepted": False}  # still decided by Claude's trust
     projects.write()
-    assert by_name(discover(load("[discovery]\ninclude_roots = true\n")))[home.name][0] is False
+    assert by_name(discover(load("")))[home.name][0] is False
 
 
 def test_unreadable_root_is_skipped(load, projects, home, monkeypatch):

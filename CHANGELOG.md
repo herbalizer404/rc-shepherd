@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- `include_roots` defaults to `true`: the home folder itself is served like any project once Claude Code trusts it and it has sessions. Set `include_roots = false` to serve only the projects below the roots.
+
 ## 0.5.0
 
 - Discovery follows Claude Code by default: every trusted project with sessions anywhere in the home folder is served (`roots = ["~"]`, `depth = 0` for any depth). `roots` and `depth` are now optional filters; folders inside hidden ones (such as `.claude/worktrees`) are never served. **Behaviour change**: with the default settings, projects outside `~/projects` or deeper than one level are now served too; set `roots = ["~/projects"]` and `depth = 1` to keep the previous behaviour.

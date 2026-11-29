@@ -58,7 +58,7 @@ def _first_match(patterns: list[str], path: Path, home: Path) -> str | None:
     return next((p for p in patterns if match_pattern(p, path, home)), None)
 
 
-def _under_root(path: Path, roots: list[Path], depth: int, include_roots: bool = False) -> bool:
+def _under_root(path: Path, roots: list[Path], depth: int, include_roots: bool = True) -> bool:
     """Below a root (or the root itself with `include_roots`), within `depth` levels (0 = any),
     outside hidden folders.
 

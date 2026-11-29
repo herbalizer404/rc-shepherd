@@ -44,7 +44,7 @@ rc-shepherd doctor               # checks claude, login, lingering, projects
 rc-shepherd service install      # writes, enables and starts the user service (the installer offers it)
 ```
 
-By default rc-shepherd follows Claude Code itself: every project anywhere in your home folder that Claude Code lists as **trusted** (`~/.claude.json`) and that already has **Claude sessions** is served, at any depth. Nothing else is: a folder you never opened with `claude` is ignored, and so are your home folder itself, projects outside it and folders inside hidden ones (such as the worktrees Claude Code keeps in `.claude/worktrees`). To add a project, open it once:
+By default rc-shepherd follows Claude Code itself: every project anywhere in your home folder that Claude Code lists as **trusted** (`~/.claude.json`) and that already has **Claude sessions** is served, at any depth, the home folder itself included. Nothing else is: a folder you never opened with `claude` is ignored, and so are projects outside your home folder and folders inside hidden ones (such as the worktrees Claude Code keeps in `.claude/worktrees`). To add a project, open it once:
 
 ```bash
 cd ~/code/my-app && claude       # accept the trust prompt, send a message, quit
@@ -52,7 +52,7 @@ rc-shepherd reload               # or wait up to a minute
 rc-shepherd list                 # every candidate and why it is served or skipped
 ```
 
-To serve fewer projects, narrow `roots` (e.g. `["~/projects"]`), set a `depth`, or use `allow`, `deny`, `active_within` and `max_servers`. To serve one outside your home folder, declare it: `rc-shepherd enable /srv/app`. To serve the home folder itself, set `include_roots = true` and open `claude` there once (its sessions start in your home folder and can see all of it).
+To serve fewer projects, narrow `roots` (e.g. `["~/projects"]`), set a `depth`, or use `allow`, `deny`, `active_within` and `max_servers`. To serve one outside your home folder, declare it: `rc-shepherd enable /srv/app`. The home folder is served like any project once you have opened `claude` there; its sessions start in your home folder and can see all of it. Set `include_roots = false` to serve only the projects below it.
 
 Then open the Claude app: the project shows up as a Remote Control environment where you can start new sessions.
 
@@ -82,7 +82,7 @@ Then open the Claude app: the project shows up as a Remote Control environment w
 mode = "auto"                  # "auto" (Claude's projects below roots + [[project]]) or "list" ([[project]] only)
 roots = ["~/projects", "~/work"]  # default ["~"]: the whole home folder
 depth = 1                      # levels below each root (default 0 = any); also lists unknown folders
-include_roots = false          # true: also serve a root itself, e.g. the home folder
+include_roots = false          # default true: also serve a root itself, e.g. the home folder
 active_within = "30d"          # skip projects without a recent session (default: no limit)
 allow = []                     # globs on the folder name, or the path if they contain "/"
 deny = ["*-archive", "~/projects/sandbox"]
