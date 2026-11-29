@@ -1,18 +1,21 @@
 # Changelog
 
+## 0.5.3
+
+- A root folder (such as `~/projects`) is served like any project when Claude Code trusts it and it has sessions; the option that controlled it in 0.5.0 to 0.5.2 is gone.
+
 ## 0.5.2
 
-- The home folder is never served, and `list` and `doctor` say why: Claude Code never saves the trust of the home folder, so `claude remote-control` refuses to run there. 0.5.1 wrongly documented that it would be served. `include_roots` still serves other roots (such as `~/projects`). For sessions not tied to one project, use a trusted folder such as `~/hub`.
+- The home folder is never served, and `list` says why: Claude Code never saves the trust of the home folder, so `claude remote-control` refuses to run there. 0.5.1 wrongly documented that it would be served. For sessions not tied to one project, use a trusted folder such as `~/hub`.
 
 ## 0.5.1
 
-- `include_roots` defaults to `true`: the home folder itself is served like any project once Claude Code trusts it and it has sessions. Set `include_roots = false` to serve only the projects below the roots.
+- Tried to serve the home folder by default (see 0.5.2).
 
 ## 0.5.0
 
 - Discovery follows Claude Code by default: every trusted project with sessions anywhere in the home folder is served (`roots = ["~"]`, `depth = 0` for any depth). `roots` and `depth` are now optional filters; folders inside hidden ones (such as `.claude/worktrees`) are never served. **Behaviour change**: with the default settings, projects outside `~/projects` or deeper than one level are now served too; set `roots = ["~/projects"]` and `depth = 1` to keep the previous behaviour.
 - With the default `depth = 0`, roots are no longer walked every minute: only Claude's own project list is read.
-- `include_roots = true` also serves a root itself, such as the home folder, when Claude Code trusts it and it has sessions.
 
 ## 0.4.1
 

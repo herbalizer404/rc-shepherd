@@ -82,7 +82,6 @@ Then open the Claude app: the project shows up as a Remote Control environment w
 mode = "auto"                  # "auto" (Claude's projects below roots + [[project]]) or "list" ([[project]] only)
 roots = ["~/projects", "~/work"]  # default ["~"]: the whole home folder
 depth = 1                      # levels below each root (default 0 = any); also lists unknown folders
-include_roots = false          # default true: also serve a root itself, e.g. ~/projects (never the home folder)
 active_within = "30d"          # skip projects without a recent session (default: no limit)
 allow = []                     # globs on the folder name, or the path if they contain "/"
 deny = ["*-archive", "~/projects/sandbox"]

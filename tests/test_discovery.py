@@ -127,7 +127,7 @@ def test_default_serves_claude_projects_anywhere_in_home(load, projects, home, t
     assert "x" not in result and "y" not in result and result["never-opened"][0] is False
 
 
-def test_include_roots_serves_a_root_but_never_the_home_folder(load, projects, home):
+def test_a_root_is_served_like_a_project_but_never_the_home_folder(load, projects, home):
     projects.add("x")
     projects.data[str(home)] = {"hasTrustDialogAccepted": True}
     projects.write()
@@ -144,9 +144,8 @@ def test_include_roots_serves_a_root_but_never_the_home_folder(load, projects, h
     hub = home / ".claude" / "projects" / encode_project_path(str(projects_root))
     hub.mkdir(parents=True)
     (hub / "s.jsonl").write_text("{}")
-    cfg = '[discovery]\nroots = ["~/projects"]\n'
-    assert by_name(discover(load(cfg)))["projects"] == (True, "has Claude sessions")
-    assert "projects" not in by_name(discover(load(cfg + "include_roots = false\n")))
+    assert by_name(discover(load('[discovery]\nroots = ["~/projects"]\n')))["projects"] == (
+        True, "has Claude sessions")
 
 
 def test_unreadable_root_is_skipped(load, projects, home, monkeypatch):

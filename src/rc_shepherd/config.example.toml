@@ -14,12 +14,9 @@ roots = ["~"]
 # How many levels below each root a project may be (0 = any depth). A depth
 # above 0 also lists the folders found under the roots, even unknown to Claude.
 # Folders inside hidden ones (.claude/worktrees, .cache...) are never served.
+# The home folder itself is never served: Claude Code never saves its trust,
+# so Remote Control refuses to run there. Use a trusted folder such as ~/hub.
 depth = 0
-# Serve a root itself too, such as ~/projects, when Claude Code trusts it and
-# it has sessions; false serves only the projects below the roots. The home
-# folder is never served: Claude Code never saves its trust, so Remote
-# Control refuses to run there. Use a trusted folder such as ~/hub instead.
-include_roots = true
 # Remote Control cannot answer the folder trust prompt without a terminal:
 # run `claude` once in a folder to trust it.
 require_trust = true
