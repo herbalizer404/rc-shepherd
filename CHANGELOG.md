@@ -1,0 +1,28 @@
+# Changelog
+
+## 0.4.0
+
+- `install.sh`: one-line install (`curl ... | sh`) into a dedicated virtual environment, with upgrade, `--uninstall` and `--purge`; installs bash completion and offers to install or restart the service.
+- Missing or expired Claude login: detected from the server output, reported in `status` and `doctor`, retried at the longest delay, and `on_failure` runs at once (`{reason}` is `login`).
+- Claude Code updates: servers still on the previous version are flagged in `status` and `doctor`; with `restart_on_update = "idle"` (default) each one restarts on the new version once it has no session.
+- `service uninstall --purge [--yes]` also removes the configuration and the runtime state.
+- `completion bash|zsh` prints a shell completion script (project names for `restart`).
+- Tagged releases on GitHub (wheel, sdist, `SHA256SUMS`, `install.sh`), ready for PyPI trusted publishing.
+- Security: the state folder must be a private folder owned by you (without `XDG_RUNTIME_DIR` it is now `/tmp/rc-shepherd-<uid>`, one level only), the CLI only signals a live rc-shepherd pid, `%` and `$` are escaped in the systemd unit, bash completion never expands project names, and `install.sh` does nothing if its download is cut short. CodeQL and `SECURITY.md` added.
+
+## 0.3.0
+
+- Project named rc-shepherd (command, package, service, config and state paths); not affiliated with Anthropic.
+
+## 0.2.0
+
+- Package with an `rc-shepherd` entry point (no runtime dependencies).
+- Configuration: discovery modes (`auto` / `list`), several roots and depth, allow/deny globs, recent activity filter, `max_servers`, per-project options (`permission_mode`, `spawn`, `capacity`, `settings`, `chrome`, `name_template`, `extra_args`, `env`), memory guard, `on_failure` hook, JSON logs.
+- `bypassPermissions` requires `allow_bypass = true`.
+- Hot reload with `reload`; option changes apply on the next restart, or immediately with `reload --apply`.
+- New commands: `enable`, `disable`, `config show|check|init`, `doctor`, `service install|uninstall|status|logs`, `restart --all`, `run --dry-run`, `--json` output.
+- An invalid configuration exits with code 78 so systemd does not restart in a loop.
+
+## 0.1.0
+
+- First supervisor: one `claude remote-control` per project with Claude sessions, restart with backoff, manual servers left alone.

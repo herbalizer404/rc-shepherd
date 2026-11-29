@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rc-shepherd"
+dynamic = ["version"]
+description = "Keep Claude Code Remote Control servers alive for your projects, so you can pick them up from Claude mobile or desktop at any time."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["claude", "claude-code", "remote-control", "systemd", "supervisor"]
+classifiers = [
+  "Environment :: Console",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "coverage>=7.5", "ruff>=0.6"]
+
+[project.scripts]
+rc-shepherd = "rc_shepherd.cli:main"
+
+[tool.hatch.version]
+path = "src/rc_shepherd/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rc_shepherd"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:cacheprovider"
+
+[tool.coverage.run]
+source = ["rc_shepherd"]
+branch = true
+data_file = ".venv/.coverage"
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 100
+exclude_also = ["if __name__ == .__main__.:"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]

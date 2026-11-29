@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.coverage
+*.egg-info/
+dist/
+build/
+.kill-test.log
+.migration.log
+coverage/

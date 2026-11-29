@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -e '.[dev]'
+      - run: ruff check src tests
+      - run: coverage run -m pytest
+        env:
+          PYTHONSAFEPATH: "1"
+      - run: coverage report
+
+  install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: shellcheck --shell=sh install.sh
+      - run: sudo apt-get update -q && sudo apt-get install -y -q kcov dash
+      - run: pip install pytest uv -e .
+      # Every install.sh run happens under kcov; a second pass runs the same tests under dash.
+      - run: mkdir -p coverage && python -m pytest tests/test_install_script.py
+        env:
+          RC_SHEPHERD_INTEGRATION: "1"
+          INSTALL_SH_RUNNER: >-
+            kcov --include-path=${{ github.workspace }}/install.sh ${{ github.workspace }}/coverage/install-sh
+      - name: install.sh line coverage must stay at 100%
+        shell: python
+        run: |
+          import glob, sys, xml.etree.ElementTree as ET
+          report = ET.parse(glob.glob("coverage/install-sh/install.sh.*/cov.xml")[0]).getroot()
+          classes = [c for c in report.iter("class") if c.get("filename", "").endswith("/install.sh")]
+          missed = [line.get("number") for c in classes for line in c.iter("line") if line.get("hits") == "0"]
+          print(f"install.sh measured: {bool(classes)}, missed lines: {missed or 'none'}")
+          sys.exit(1 if missed or not classes else 0)
+      - run: python -m pytest tests/test_install_script.py
+        env:
+          RC_SHEPHERD_INTEGRATION: "1"
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks (full history)
+        env:
+          GITLEAKS_VERSION: 8.24.3
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$archive"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $archive\$" | sha256sum -c -
+          tar xzf "$archive" gitleaks
+          ./gitleaks git --redact --verbose --exit-code 1 .
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit && pip install -e '.[dev]' && pip-audit --skip-editable
