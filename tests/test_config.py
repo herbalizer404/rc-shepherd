@@ -106,6 +106,7 @@ def test_full_config(load, home):
 mode = "auto"
 roots = ["~/projects", "/srv/code"]
 depth = 2
+include_roots = true
 require_trust = false
 require_history = false
 active_within = "30d"
@@ -144,7 +145,7 @@ claude_bin = "/opt/claude"
 log_format = "json"
 """)
     d = cfg.discovery
-    assert d.roots == [home / "projects", Path("/srv/code")] and d.depth == 2
+    assert d.roots == [home / "projects", Path("/srv/code")] and d.depth == 2 and d.include_roots is True
     assert (d.require_trust, d.require_history, d.active_within, d.interval, d.max_servers) == (
         False, False, 2592000.0, 120.0, 4)
     assert cfg.defaults.env == (("A", "1"), ("B", "2")) and cfg.defaults.extra_args == ("--verbose",)

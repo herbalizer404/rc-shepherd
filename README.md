@@ -52,7 +52,7 @@ rc-shepherd reload               # or wait up to a minute
 rc-shepherd list                 # every candidate and why it is served or skipped
 ```
 
-To serve fewer projects, narrow `roots` (e.g. `["~/projects"]`), set a `depth`, or use `allow`, `deny`, `active_within` and `max_servers`. To serve one outside your home folder, declare it: `rc-shepherd enable /srv/app`.
+To serve fewer projects, narrow `roots` (e.g. `["~/projects"]`), set a `depth`, or use `allow`, `deny`, `active_within` and `max_servers`. To serve one outside your home folder, declare it: `rc-shepherd enable /srv/app`. To serve the home folder itself, set `include_roots = true` and open `claude` there once (its sessions start in your home folder and can see all of it).
 
 Then open the Claude app: the project shows up as a Remote Control environment where you can start new sessions.
 
@@ -82,6 +82,7 @@ Then open the Claude app: the project shows up as a Remote Control environment w
 mode = "auto"                  # "auto" (Claude's projects below roots + [[project]]) or "list" ([[project]] only)
 roots = ["~/projects", "~/work"]  # default ["~"]: the whole home folder
 depth = 1                      # levels below each root (default 0 = any); also lists unknown folders
+include_roots = false          # true: also serve a root itself, e.g. the home folder
 active_within = "30d"          # skip projects without a recent session (default: no limit)
 allow = []                     # globs on the folder name, or the path if they contain "/"
 deny = ["*-archive", "~/projects/sandbox"]

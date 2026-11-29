@@ -125,6 +125,21 @@ def test_default_serves_claude_projects_anywhere_in_home(load, projects, home, t
     assert "x" not in result and "y" not in result and result["never-opened"][0] is False
 
 
+def test_include_roots_serves_the_home_folder(load, projects, home):
+    projects.add("x")
+    projects.data[str(home)] = {"hasTrustDialogAccepted": True}
+    projects.write()
+    transcripts = home / ".claude" / "projects" / encode_project_path(str(home))
+    transcripts.mkdir(parents=True)
+    (transcripts / "s.jsonl").write_text("{}")
+    assert by_name(discover(load(""))) == {"x": (True, "has Claude sessions")}
+    result = by_name(discover(load("[discovery]\ninclude_roots = true\n")))
+    assert result == {"x": (True, "has Claude sessions"), home.name: (True, "has Claude sessions")}
+    projects.data[str(home)] = {"hasTrustDialogAccepted": False}  # still decided by Claude's trust
+    projects.write()
+    assert by_name(discover(load("[discovery]\ninclude_roots = true\n")))[home.name][0] is False
+
+
 def test_unreadable_root_is_skipped(load, projects, home, monkeypatch):
     projects.add("a")
     real_iterdir = Path.iterdir
