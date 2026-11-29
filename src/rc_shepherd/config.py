@@ -64,7 +64,7 @@ class ProjectEntry:
 class Discovery:
     mode: str = "auto"
     roots: list[Path] = field(default_factory=list)
-    depth: int = 1
+    depth: int = 0  # 0 = any depth
     require_trust: bool = True
     require_history: bool = True
     active_within: float | None = None
@@ -320,8 +320,8 @@ def parse_config(data: dict[str, Any], paths: Paths) -> Config:
     d = _Table(root.get("discovery", lambda v: v, {}), "discovery")
     discovery = Discovery(
         mode=d.get("mode", _choice(DISCOVERY_MODES), "auto"),
-        roots=[expand(r, home) for r in d.get("roots", _str_list, ["~/projects"])],
-        depth=d.get("depth", _int(1), 1),
+        roots=[expand(r, home) for r in d.get("roots", _str_list, ["~"])],
+        depth=d.get("depth", _int(0), 0),
         require_trust=d.get("require_trust", _bool, True),
         require_history=d.get("require_history", _bool, True),
         active_within=d.get("active_within", lambda v: None if v == "" else _min_duration(1)(v), None),

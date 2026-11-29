@@ -88,7 +88,7 @@ def test_expand(home):
 # -- loading -------------------------------------------------------------------
 def test_defaults_without_file(env, home):
     cfg = load_config(None, env)
-    assert cfg.discovery.mode == "auto" and cfg.discovery.roots == [home / "projects"]
+    assert cfg.discovery.mode == "auto" and cfg.discovery.roots == [home] and cfg.discovery.depth == 0
     assert cfg.defaults == ServerOptions()
     assert cfg.projects == [] and cfg.supervisor.claude_bin == "claude"
     assert cfg.paths.claude_json == home / ".claude.json"
@@ -166,7 +166,7 @@ log_format = "json"
     ("[discovery]\nmode = \"x\"", "discovery.mode: must be one of"),
     ("[discovery]\nroots = \"~\"", "discovery.roots: must be a list"),
     ("[discovery]\nroots = [\"rel\"]", "must be absolute"),
-    ("[discovery]\ndepth = 0", "discovery.depth: must be an integer >= 1"),
+    ("[discovery]\ndepth = -1", "discovery.depth: must be an integer >= 0"),
     ("[discovery]\nrequire_trust = 1", "must be true or false"),
     ("[discovery]\ninterval = \"1s\"", "must be at least 5s"),
     ("[discovery]\nactive_within = \"soon\"", "invalid duration"),

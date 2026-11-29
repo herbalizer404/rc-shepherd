@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Discovery follows Claude Code by default: every trusted project with sessions anywhere in the home folder is served (`roots = ["~"]`, `depth = 0` for any depth). `roots` and `depth` are now optional filters; folders inside hidden ones (such as `.claude/worktrees`) are never served. **Behaviour change**: with the default settings, projects outside `~/projects` or deeper than one level are now served too; set `roots = ["~/projects"]` and `depth = 1` to keep the previous behaviour.
+- With the default `depth = 0`, roots are no longer walked every minute: only Claude's own project list is read.
+
 ## 0.4.1
 
 - `install.sh` always reinstalls: running it again, or with `--ref`, now installs that commit even when the version number did not change (pip kept the installed copy).

@@ -41,10 +41,12 @@ def test_auto_discovery_reasons(load, projects, home, tmp_path):
 
     result = by_name(discover(cfg))
 
+    # Only Claude's list counts by default: "no-entry" has no ~/.claude.json entry, "outside"
+    # is outside the home, and "deep" is served at any depth.
     assert result == {
         "ok": (True, "has Claude sessions"),
         "untrusted": (False, "untrusted: run `claude` there once"),
-        "no-entry": (False, "untrusted: run `claude` there once"),
+        "deep": (False, "missing directory"),
         "empty": (False, "no Claude sessions"),
         "old": (False, "inactive for 40d 0h"),
         "app-archive": (False, "deny: *-archive"),
@@ -57,7 +59,8 @@ def test_allow_list_and_relaxed_requirements(load, projects, home):
     projects.add("api")
     projects.add("web", trust=None, transcripts=False)
     projects.add("misc")
-    cfg = load('[discovery]\nallow = ["api", "web"]\nrequire_trust = false\nrequire_history = false\n')
+    cfg = load('[discovery]\nallow = ["api", "web"]\nrequire_trust = false\nrequire_history = false\n'
+               'roots = ["~/projects"]\ndepth = 1\n')  # a finite depth walks the root: finds "web"
     assert by_name(discover(cfg)) == {
         "api": (True, "has Claude sessions"),
         "web": (True, "found under root"),
@@ -106,6 +109,22 @@ def test_depth_and_multiple_roots(load, projects, home, tmp_path):
     assert "x" not in by_name(discover(cfg))
 
 
+def test_default_serves_claude_projects_anywhere_in_home(load, projects, home, tmp_path):
+    projects.add("x", root=home / "projects" / "team")
+    projects.add("y", root=home / "code")
+    projects.add("never-opened", trust=None, transcripts=False)
+    worktree = projects.add("wt", root=home / "projects" / "team" / "x" / ".claude" / "worktrees")
+    projects.add("cached", root=home / ".cache")
+    projects.data[str(home)] = {"hasTrustDialogAccepted": True}  # a root is never served itself
+    projects.write()
+    result = by_name(discover(load("")))
+    assert result == {"x": (True, "has Claude sessions"), "y": (True, "has Claude sessions")}
+    assert worktree.is_dir()
+    # A narrower root and a depth limit are optional filters.
+    result = by_name(discover(load('[discovery]\nroots = ["~/projects"]\ndepth = 1\n')))
+    assert "x" not in result and "y" not in result and result["never-opened"][0] is False
+
+
 def test_unreadable_root_is_skipped(load, projects, home, monkeypatch):
     projects.add("a")
     real_iterdir = Path.iterdir
@@ -116,7 +135,8 @@ def test_unreadable_root_is_skipped(load, projects, home, monkeypatch):
         return real_iterdir(self)
 
     monkeypatch.setattr(Path, "iterdir", iterdir)
-    assert by_name(discover(load(""))) == {"a": (True, "has Claude sessions")}
+    assert by_name(discover(load('[discovery]\nroots = ["~/projects"]\ndepth = 1\n'))) == {
+        "a": (True, "has Claude sessions")}
 
 
 def test_max_servers_keeps_most_recent(load, projects):

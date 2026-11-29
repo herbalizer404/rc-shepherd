@@ -59,12 +59,17 @@ def _first_match(patterns: list[str], path: Path, home: Path) -> str | None:
 
 
 def _under_root(path: Path, roots: list[Path], depth: int) -> bool:
+    """Below a root (not the root itself), within `depth` levels (0 = any), outside hidden folders.
+
+    Hidden folders hold tool state, such as the git worktrees Claude Code creates under
+    `.claude/worktrees`: their sessions belong to the project above them.
+    """
     for root in roots:
         try:
             parts = path.relative_to(root).parts
         except ValueError:
             continue
-        if 1 <= len(parts) <= depth:
+        if parts and (depth == 0 or len(parts) <= depth) and not any(p.startswith(".") for p in parts):
             return True
     return False
 
@@ -105,8 +110,11 @@ def discover(cfg: Config, now: float | None = None) -> list[Candidate]:
 
     paths = set(declared)
     if d.mode == "auto":
+        # Claude's own list of projects decides; a finite depth also walks the roots,
+        # so `list` shows folders Claude does not know yet.
         paths |= {Path(k) for k in known if _under_root(Path(k), d.roots, d.depth)}
-        paths |= _scan_roots(d.roots, d.depth)
+        if d.depth:
+            paths |= _scan_roots(d.roots, d.depth)
 
     candidates = []
     for path in sorted(paths):

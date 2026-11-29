@@ -5,12 +5,16 @@
 # whose options changed; otherwise they pick them up on their next restart).
 
 [discovery]
-# "auto": serve projects found under `roots` (plus any [[project]] below).
-# "list": serve only the [[project]] entries.
+# "auto": serve the projects Claude Code knows (~/.claude.json) below `roots`,
+# plus any [[project]] below. "list": serve only the [[project]] entries.
 mode = "auto"
-roots = ["~/projects"]
-# How many levels below each root may hold a project (1 = direct children).
-depth = 1
+# Folders that may hold projects (a root itself is never served). Narrow it,
+# e.g. ["~/projects", "~/work"], to serve only some of them.
+roots = ["~"]
+# How many levels below each root a project may be (0 = any depth). A depth
+# above 0 also lists the folders found under the roots, even unknown to Claude.
+# Folders inside hidden ones (.claude/worktrees, .cache...) are never served.
+depth = 0
 # Remote Control cannot answer the folder trust prompt without a terminal:
 # run `claude` once in a folder to trust it.
 require_trust = true

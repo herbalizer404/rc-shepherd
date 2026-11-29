@@ -44,12 +44,15 @@ rc-shepherd doctor               # checks claude, login, lingering, projects
 rc-shepherd service install      # writes, enables and starts the user service (the installer offers it)
 ```
 
-By default every folder directly under `~/projects` that is **trusted** by Claude Code and already has **Claude sessions** is served. To add a project, open it once:
+By default rc-shepherd follows Claude Code itself: every project anywhere in your home folder that Claude Code lists as **trusted** (`~/.claude.json`) and that already has **Claude sessions** is served, at any depth. Nothing else is: a folder you never opened with `claude` is ignored, and so are your home folder itself, projects outside it and folders inside hidden ones (such as the worktrees Claude Code keeps in `.claude/worktrees`). To add a project, open it once:
 
 ```bash
-cd ~/projects/my-app && claude      # accept the trust prompt, send a message, quit
+cd ~/code/my-app && claude       # accept the trust prompt, send a message, quit
 rc-shepherd reload               # or wait up to a minute
+rc-shepherd list                 # every candidate and why it is served or skipped
 ```
+
+To serve fewer projects, narrow `roots` (e.g. `["~/projects"]`), set a `depth`, or use `allow`, `deny`, `active_within` and `max_servers`. To serve one outside your home folder, declare it: `rc-shepherd enable /srv/app`.
 
 Then open the Claude app: the project shows up as a Remote Control environment where you can start new sessions.
 
@@ -76,10 +79,10 @@ Then open the Claude app: the project shows up as a Remote Control environment w
 
 ```toml
 [discovery]
-mode = "auto"                  # "auto" (roots + [[project]]) or "list" ([[project]] only)
-roots = ["~/projects", "~/work"]
-depth = 1                      # levels below each root that may hold projects
-active_within = "30d"          # skip projects without a recent session
+mode = "auto"                  # "auto" (Claude's projects below roots + [[project]]) or "list" ([[project]] only)
+roots = ["~/projects", "~/work"]  # default ["~"]: the whole home folder
+depth = 1                      # levels below each root (default 0 = any); also lists unknown folders
+active_within = "30d"          # skip projects without a recent session (default: no limit)
 allow = []                     # globs on the folder name, or the path if they contain "/"
 deny = ["*-archive", "~/projects/sandbox"]
 max_servers = 10               # the most recently active projects win
@@ -119,7 +122,7 @@ Option changes are applied when a server next starts, so a reload never interrup
 
 ## How it works
 
-- Every `interval` (default 60s) and on `reload`, projects are discovered from `~/.claude.json` (trust) and `~/.claude/projects/*/*.jsonl` (history), plus the folders found under the roots.
+- Every `interval` (default 60s) and on `reload`, the projects listed in `~/.claude.json` below the roots are checked for trust there and for history in `~/.claude/projects/*/*.jsonl`. With a `depth` above 0, the folders found under the roots are listed too, so `list` can explain why they are skipped.
 - Each served project gets `claude remote-control --spawn <mode> --capacity <n> --name <name> [...]` in its own process group. Output goes to the journal, once per line (the CLI redraws its screen in place).
 - A server that exits is restarted after 5s, then 10s, 20s… up to 5 minutes. The delay resets after 10 minutes of healthy run. After `on_failure_after` failures in a row, `on_failure` runs once.
 - A server that stops because the Claude login is missing or expired shows `login required` in `status` and `doctor`, is retried at the longest delay, and `on_failure` runs at once with `{reason}` = `login`.
