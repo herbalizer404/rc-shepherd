@@ -188,22 +188,23 @@ def test_doctor_and_service_commands(env, monkeypatch, tmp_path):
     seen = []
     monkeypatch.setattr(cli.service, "install", lambda env, out, **kw: seen.append(("install", kw)) or 0)
     monkeypatch.setattr(cli.service, "uninstall", lambda env, out: seen.append(("uninstall",)) or 0)
-    monkeypatch.setattr(cli.service, "passthrough", lambda a, f: seen.append((a, f)) or 0)
+    monkeypatch.setattr(cli.service, "passthrough", lambda a, f, everything: seen.append((a, f, everything)) or 0)
     assert run_cli(env, "service", "install", "--path", "/x", "--no-start")[0] == 0
     assert run_cli(env, "--config", str(tmp_path / "k.toml"), "service", "install")[0] == 0
     assert run_cli(env, "service", "uninstall")[0] == 0
     assert run_cli(env, "service", "logs", "-f")[0] == 0
+    assert run_cli(env, "service", "logs", "--all")[0] == 0
     assert run_cli(env, "service", "status")[0] == 0
     assert seen == [
         ("install", {"path_env": "/x", "config": None, "start": False}),
         ("install", {"path_env": None, "config": tmp_path / "k.toml", "start": True}),
-        ("uninstall",), ("logs", True), ("status", False),
+        ("uninstall",), ("logs", True, False), ("logs", False, True), ("status", False, False),
     ]
 
 
 def test_status_shows_outdated_servers(env, config_file):
     write_state(env, [{**ALPHA, "restart_pending": False, "outdated": True}])
-    assert "older Claude Code: restarts once it has no session" in run_cli(env, "status")[1]
+    assert "older Claude Code: restarts once its sessions are idle" in run_cli(env, "status")[1]
     config_file.write_text('[supervisor]\nrestart_on_update = "off"\n')
     assert "older Claude Code: restart to update" in run_cli(env, "status")[1]
 

@@ -98,7 +98,7 @@ def cmd_status(cfg: Config, args, env, out, wall=time.time) -> int:
         if p.get("restart_pending"):
             parts.append("options changed: restart to apply")
         if p.get("outdated"):
-            parts.append("older Claude Code: " + ("restarts once it has no session"
+            parts.append("older Claude Code: " + ("restarts once its sessions are idle"
                                                   if cfg.supervisor.restart_on_update == "idle"
                                                   else "restart to update"))
         if p.get("last_error"):
@@ -219,7 +219,7 @@ def cmd_service(cfg: Config, args, env, out, stdin=None) -> int:
         code = service.uninstall(env, out)
         service.purge([state_dir], out)
         return code
-    return service.passthrough(args.action, getattr(args, "follow", False))
+    return service.passthrough(args.action, getattr(args, "follow", False), everything=getattr(args, "all", False))
 
 
 def cmd_completion(cfg: Config, args, env, out) -> int:
@@ -284,6 +284,8 @@ def build_parser() -> argparse.ArgumentParser:
     actions.add_parser("status", help="systemctl status")
     logs = actions.add_parser("logs", help="recent service logs")
     logs.add_argument("-f", "--follow", action="store_true")
+    logs.add_argument("--all", action="store_true",
+                      help="also show what the sessions' own programs log (sudo, docker...)")
     p = sub.add_parser("completion", help="print a shell completion script")
     p.add_argument("shell", nargs="?", choices=completion.SHELLS)
     p.add_argument("--names", action="store_true", help=argparse.SUPPRESS)

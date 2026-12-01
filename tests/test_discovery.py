@@ -269,3 +269,10 @@ def test_children_of(tmp_path):
     (root / "99").mkdir()  # vanished process: no stat
     assert procscan.children_of(10, root) == [11, 12]
     assert procscan.children_of(13, root) == []
+
+
+def test_cwd_of(tmp_path):
+    root = tmp_path / "proc"
+    fake_proc(root, 10, ["claude"], "/srv/app", 1)
+    assert procscan.cwd_of(10, root) == "/srv/app"
+    assert procscan.cwd_of(11, root) is None

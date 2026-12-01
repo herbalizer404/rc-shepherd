@@ -141,6 +141,7 @@ min_free_memory = "1GiB"
 on_failure = "notify {name}"
 on_failure_after = 2
 claude_bin = "/opt/claude"
+idle_after = "10m"
 log_format = "json"
 """)
     d = cfg.discovery
@@ -155,7 +156,7 @@ log_format = "json"
     assert cfg.options_for(Path("/elsewhere")) == cfg.defaults
     s = cfg.supervisor
     assert (s.backoff_base, s.backoff_max, s.healthy_after, s.stop_timeout) == (1, 60, 300, 3)
-    assert (s.min_free_memory, s.on_failure_after, s.log_format) == (2**30, 2, "json")
+    assert (s.min_free_memory, s.on_failure_after, s.log_format, s.idle_after) == (2**30, 2, "json", 600)
     dumped = dumps_json(cfg)
     assert '"permission_mode": "plan"' in dumped and '"A": "1"' in dumped
 
@@ -188,6 +189,7 @@ log_format = "json"
     ("[supervisor]\nrestart_backoff = { jitter = 1 }", "restart_backoff: unknown key(s): jitter"),
     ("[supervisor]\nmin_free_memory = \"lots\"", "invalid size"),
     ("[supervisor]\non_failure_after = 0", "on_failure_after"),
+    ("[supervisor]\nidle_after = \"30s\"", "supervisor.idle_after: must be at least 60s"),
     ("[supervisor]\nlog_format = \"xml\"", "log_format"),
     ("[supervisor]\nfoo = 1", "supervisor: unknown key(s): foo"),
     ("project = 1", "array of tables"),

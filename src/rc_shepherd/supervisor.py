@@ -21,7 +21,7 @@ from rc_shepherd import procscan
 from rc_shepherd.config import Config, ConfigError, ServerOptions, UnsafeStateDir, load_config, private_dir
 
 __all__ = ["Supervisor", "UnsafeStateDir", "request"]
-from rc_shepherd.discovery import DiscoveryError, discover, encode_project_path
+from rc_shepherd.discovery import DiscoveryError, discover, encode_project_path, last_activity
 from rc_shepherd.units import format_duration
 
 ANSI_RE = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-_]|\r")
@@ -31,6 +31,7 @@ LOGIN_RE = re.compile(r"must be logged in|not logged in|claude auth login|run /l
                       r"token (?:has )?expired|authentication_error|invalid api key", re.IGNORECASE)
 LOGIN_ERROR = "not logged in to Claude: run `claude auth login`"
 PUMP_JOIN = 1.0  # seconds reap waits for the last output of an exited server
+IDLE_CHECK_EVERY = 30.0  # seconds between two idle checks of an outdated server
 
 
 def clean_line(raw: str) -> str:
@@ -93,6 +94,7 @@ class Child:
     login_failed: bool = False
     notified: bool = False
     pump: threading.Thread | None = None
+    next_idle_check: float = 0.0
 
     @property
     def name(self) -> str:
@@ -254,14 +256,31 @@ class Supervisor:
             if not child.outdated:
                 child.outdated = True
                 self.log(f"Claude Code updated ({Path(child.binary).name} -> {Path(current).name})", child.name)
-            if self.cfg.supervisor.restart_on_update != "idle":
+            if self.cfg.supervisor.restart_on_update != "idle" or self.clock() < child.next_idle_check:
                 continue
-            if procscan.children_of(child.proc.pid, self.proc_root):
-                continue  # sessions are child processes: wait until there is none
-            self.log("restarting on the new Claude Code version (no session)", child.name)
+            child.next_idle_check = self.clock() + IDLE_CHECK_EVERY
+            if not self.sessions_idle(child):
+                continue
+            self.log("restarting on the new Claude Code version (its sessions are idle)", child.name)
             self.stop_children([child])
             child.restarts += 1
             child.next_start = self.clock()
+
+    def sessions_idle(self, child: Child) -> bool:
+        """True when no session of this server is working.
+
+        Each server keeps a session open in its folder, so having sessions proves nothing.
+        A session is working while it runs a command or tool (a child process of its own),
+        or while its transcripts change; idle sessions reattach on their own after a restart.
+        """
+        folders = set()
+        for session in procscan.children_of(child.proc.pid, self.proc_root):
+            cwd = procscan.cwd_of(session, self.proc_root)
+            if cwd is None or procscan.children_of(session, self.proc_root):
+                return False
+            folders.add(Path(cwd))
+        latest = max((last_activity(self.cfg, folder) or 0.0 for folder in folders), default=0.0)
+        return self.wall() - latest >= self.cfg.supervisor.idle_after
 
     def reload_config(self, apply: bool) -> None:
         try:

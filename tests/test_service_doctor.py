@@ -99,9 +99,12 @@ def test_passthrough():
     run = FakeRun()
     service.passthrough("status", False, run=run)
     service.passthrough("logs", True, run=run)
-    service.passthrough("logs", False, run=run)
+    service.passthrough("logs", False, run=run, everything=True)
     assert run.calls[0][:4] == ["systemctl", "--user", "--no-pager", "status"]
-    assert run.calls[1][-1] == "-f" and run.calls[2][-1] == "200"
+    # Only rc-shepherd's own lines by default, not what the sessions' programs log (sudo...).
+    assert run.calls[1][-5:] == ["-t", "rc-shepherd", "-t", "python3", "-f"]
+    assert run.calls[2][-1] == "200"
+    assert "SyslogIdentifier=rc-shepherd" in service.render_unit("/py", "/bin")
 
 
 def test_unit_path_respects_xdg():
@@ -266,7 +269,7 @@ def test_doctor_reports_outdated_servers_and_missing_login(load, env, projects, 
         return levels(doctor.checks(c, env, run=healthy_run(), which=lambda b: "/bin/claude", proc_root=tmp_path))
 
     results = check(cfg)
-    assert results["app: runs an older Claude Code (2.1.0): restarts once it has no session"] == "warning"
+    assert results["app: runs an older Claude Code (2.1.0): restarts once its sessions are idle"] == "warning"
     assert results[f"api: {LOGIN_ERROR}"] == "error"
     cfg = load('[supervisor]\nrestart_on_update = "off"\n')
     assert "app: runs an older Claude Code (2.1.0): rc-shepherd restart app" in check(cfg)

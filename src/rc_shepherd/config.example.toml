@@ -79,7 +79,10 @@ on_failure = ""
 on_failure_after = 3
 claude_bin = "claude"
 # After a Claude Code update, "idle" restarts each server on the new version
-# as soon as it has no session; "off" waits for `rc-shepherd restart`.
+# once its sessions are idle: none runs a command and none of their
+# transcripts changed for `idle_after`. Idle sessions reattach on their own.
+# "off" waits for `rc-shepherd restart`.
 restart_on_update = "idle"
+idle_after = "30m"
 # "text" or "json" (one JSON object per line).
 log_format = "text"

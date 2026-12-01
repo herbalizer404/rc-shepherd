@@ -67,7 +67,7 @@ Then open the Claude app: the project shows up as a Remote Control environment w
 | `reload [--apply]` | Reload the config; `--apply` also restarts servers whose options changed |
 | `config show\|check\|init` | Effective config as JSON, validation, example file |
 | `doctor` | Checks the binary, login, lingering, service, projects, settings files and memory |
-| `service install\|uninstall\|status\|logs [-f]` | Manage the systemd user service; `uninstall --purge` also removes the configuration and state |
+| `service install\|uninstall\|status\|logs [-f] [--all]` | Manage the systemd user service; `uninstall --purge` also removes the configuration and state |
 | `completion bash\|zsh` | Print a shell completion script (the installer sets up bash) |
 | `run [--dry-run]` | Run the supervisor in the foreground; `--dry-run` prints the server commands |
 
@@ -105,6 +105,7 @@ enabled = false                # declared but not served
 min_free_memory = "1GiB"
 on_failure = "notify-send 'rc-shepherd' '{name}: {reason}'"
 restart_on_update = "idle"     # or "off"
+idle_after = "30m"             # how long sessions must be idle before that restart
 ```
 
 Per-server options (`[defaults]`, overridable per `[[project]]`): `permission_mode`, `spawn`, `capacity`, `settings`, `chrome` (`""`, `"on"`, `"off"`), `name_template` (`{name}`, `{parent}`, `{host}`), `extra_args`, `env`, `allow_bypass`.
@@ -126,7 +127,7 @@ Option changes are applied when a server next starts, so a reload never interrup
 - Each served project gets `claude remote-control --spawn <mode> --capacity <n> --name <name> [...]` in its own process group. Output goes to the journal, once per line (the CLI redraws its screen in place).
 - A server that exits is restarted after 5s, then 10s, 20s… up to 5 minutes. The delay resets after 10 minutes of healthy run. After `on_failure_after` failures in a row, `on_failure` runs once.
 - A server that stops because the Claude login is missing or expired shows `login required` in `status` and `doctor`, is retried at the longest delay, and `on_failure` runs at once with `{reason}` = `login`.
-- Each server remembers the Claude Code version it started with. After an update, `status` and `doctor` flag the servers still on the old one; with `restart_on_update = "idle"` (the default), each one restarts on the new version as soon as it has no session (sessions are its child processes), so work in progress is never interrupted.
+- Each server remembers the Claude Code version it started with. After an update, `status` and `doctor` flag the servers still on the old one; with `restart_on_update = "idle"` (the default), each one restarts on the new version once its sessions are idle: none of them runs a command (a child process of the session) and none of their transcripts changed for `idle_after` (default 30 minutes). Idle sessions reattach on their own after the restart, so work in progress is never interrupted.
 - If you run `claude rc` by hand in a served folder, the supervisor leaves it alone and takes over when it exits.
 - Stopping the service stops every server (SIGTERM, then SIGKILL after `stop_timeout`). An invalid config at startup exits with code 78 and systemd does not loop.
 
@@ -136,7 +137,8 @@ Option changes are applied when a server next starts, so a reload never interrup
 - Restarting a server interrupts the work in progress in its sessions. Remote Control keeps its environment, so existing sessions reattach on their own after the restart.
 - An old session may refuse to reattach after a restart ("Session failed" in the logs): start a new session from the app.
 - Running `service install`, `service uninstall` or `systemctl --user restart rc-shepherd` from a session served by the service ends that session too (it runs inside the unit). The CLI detects it, prints its report first and queues the restart without waiting.
-- After a Claude Code update, a server that always has a session open keeps the old version until you run `restart` (or with `restart_on_update = "off"`).
+- After a Claude Code update, a server whose sessions keep working keeps the old version until they pause for `idle_after`, or until you run `restart` (always with `restart_on_update = "off"`).
+- Sessions run inside the service, so what their own programs log (`sudo`, `docker`…) lands in its journal too: `service logs` shows only rc-shepherd's lines, `service logs --all` everything.
 - In `same-dir` mode, sessions of a project share one checkout; use `spawn = "worktree"` to isolate them.
 - An idle server uses about 120-200 MB of RAM.
 - If the Claude login expires, servers stay down (retried every `max` delay) until you log in again (`claude auth login`).

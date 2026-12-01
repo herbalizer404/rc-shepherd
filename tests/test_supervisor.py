@@ -4,6 +4,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -390,19 +391,48 @@ def test_update_restarts_idle_servers_only(make_sup, home, tmp_path, versions):
     s.step()
     assert child.proc is first and child.outdated is False
     switch_binary(link, newer)
-    fake_proc(tmp_path / "proc", 91, ["claude", "--print"], str(child.path), first.pid)  # a session
-    s.step()
-    s.step()
+    proc = tmp_path / "proc"
+    fake_proc(proc, 91, ["claude", "--print"], str(child.path), first.pid)  # the session kept in the folder
+    fake_proc(proc, 92, ["bash", "-c", "make"], str(child.path), 91)  # ...running a command
+    started = time.time()  # alpha's transcript was just written
+
+    def check(seconds_later):
+        s.wall = lambda: started + seconds_later
+        s.clock.now += sv.IDLE_CHECK_EVERY
+        s.step()
+
+    check(3600)
     state = json.loads(s.cfg.paths.state_file.read_text())["projects"][0]
     assert child.proc is first and state["outdated"] is True and state["claude_version"] == "claude"
     assert sum("Claude Code updated (claude -> 2.0)" in m for m in s.rec.messages("alpha")) == 1
-    for f in (tmp_path / "proc" / "91").iterdir():
-        f.unlink()
-    (tmp_path / "proc" / "91").rmdir()
-    s.step()
+    remove_proc(proc, 92)
+    check(60)  # no command, but the transcript changed a minute ago
+    assert child.proc is first
+    s.wall = lambda: started + 3600
+    s.step()  # idle now, but checked at most every IDLE_CHECK_EVERY seconds
+    assert child.proc is first
+    check(3600)
     assert first.poll() is not None and child.proc not in (None, first)
     assert child.binary == str(newer) and child.outdated is False and child.restarts == 1
-    assert "restarting on the new Claude Code version (no session)" in s.rec.messages("alpha")
+    assert "restarting on the new Claude Code version (its sessions are idle)" in s.rec.messages("alpha")
+
+
+def remove_proc(root, pid):
+    folder = root / str(pid)
+    for f in folder.iterdir():
+        f.unlink()
+    folder.rmdir()
+
+
+def test_sessions_idle_edge_cases(make_sup, home, tmp_path):
+    s = make_sup()
+    s.step()
+    child = alpha(s, home)
+    proc = tmp_path / "proc"
+    assert s.sessions_idle(child)  # no session at all
+    (proc / "93").mkdir()
+    (proc / "93" / "stat").write_text(f"93 (claude) S {child.proc.pid} 0 0")  # cwd unreadable
+    assert not s.sessions_idle(child)
 
 
 def test_update_waits_for_manual_restart_when_off(make_sup, home, versions):

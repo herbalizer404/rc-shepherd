@@ -85,6 +85,14 @@ def children_of(pid: int, proc_root: Path = Path("/proc")) -> list[int]:
     return sorted(found)
 
 
+def cwd_of(pid: int, proc_root: Path = Path("/proc")) -> str | None:
+    """Working folder of a process, or None when it cannot be read."""
+    try:
+        return os.readlink(proc_root / str(pid) / "cwd")
+    except OSError:
+        return None
+
+
 def mem_available(proc_root: Path = Path("/proc")) -> int | None:
     """MemAvailable in bytes, or None when it cannot be read."""
     try:

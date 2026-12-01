@@ -75,7 +75,7 @@ def checks(cfg: Config, env: dict[str, str], run=subprocess.run, which=shutil.wh
         state = {}
     for p in state.get("projects", []):
         if p.get("outdated"):
-            hint = ("restarts once it has no session" if cfg.supervisor.restart_on_update == "idle"
+            hint = ("restarts once its sessions are idle" if cfg.supervisor.restart_on_update == "idle"
                     else f"rc-shepherd restart {p['name']}")
             results.append(("warning", f"{p['name']}: runs an older Claude Code ({p.get('claude_version')}): {hint}"))
         if p.get("last_error") == LOGIN_ERROR:

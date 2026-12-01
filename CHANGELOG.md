@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Claude Code updates: a server restarts on the new version once its sessions are idle (no running command, no transcript change for `idle_after`, default 30 minutes). Before, it waited for a server without sessions, which never happens: every server keeps a session open in its folder.
+- `service logs` shows only rc-shepherd's own lines; `--all` adds what the sessions' programs log (`sudo`, `docker`…). New units log as `rc-shepherd`.
+
 ## 0.5.3
 
 - A root folder (such as `~/projects`) is served like any project when Claude Code trusts it and it has sessions; the option that controlled it in 0.5.0 to 0.5.2 is gone.

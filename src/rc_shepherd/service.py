@@ -8,6 +8,10 @@ import sys
 from pathlib import Path
 
 UNIT_NAME = "rc-shepherd.service"
+IDENTIFIER = "rc-shepherd"
+# Units written before 0.6.0 log as "python3". Sessions run inside the unit too: their own
+# programs (sudo, docker...) log under other names, which `service logs` leaves out.
+OWN_IDENTIFIERS = (IDENTIFIER, "python3")
 CONFIG_EXIT = 78  # EX_CONFIG: systemd must not restart on an invalid configuration
 
 
@@ -40,6 +44,7 @@ def render_unit(python: str, path_env: str, config: Path | None = None) -> str:
         f"Environment={_quote('PATH=' + path_env)}",
         "Environment=PYTHONUNBUFFERED=1",
         "ExecStart=" + " ".join(_quote(a, command=True) for a in exec_start),
+        f"SyslogIdentifier={IDENTIFIER}",
         "ExecReload=/bin/kill -HUP $MAINPID",
         "KillMode=mixed",
         "TimeoutStopSec=30",
@@ -124,10 +129,13 @@ def purge(folders: list[Path], out) -> None:
             print(f"removed {folder}", file=out)
 
 
-def passthrough(command: str, follow: bool, run=subprocess.run) -> int:
+def passthrough(command: str, follow: bool, run=subprocess.run, everything: bool = False) -> int:
     if command == "status":
         return run(["systemctl", "--user", "--no-pager", "status", UNIT_NAME]).returncode
     args = ["journalctl", "--user", "-u", UNIT_NAME, "--no-pager", "-n", "200"]
+    if not everything:
+        for identifier in OWN_IDENTIFIERS:
+            args += ["-t", identifier]
     if follow:
         args.append("-f")
     return run(args).returncode

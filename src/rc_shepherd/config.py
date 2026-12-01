@@ -86,6 +86,7 @@ class SupervisorOptions:
     claude_bin: str = "claude"
     log_format: str = "text"
     restart_on_update: str = "idle"
+    idle_after: float = 1800.0
 
 
 @dataclass
@@ -350,6 +351,7 @@ def parse_config(data: dict[str, Any], paths: Paths) -> Config:
         claude_bin=s.get("claude_bin", _str, "claude"),
         log_format=s.get("log_format", _choice(LOG_FORMATS), "text"),
         restart_on_update=s.get("restart_on_update", _choice(UPDATE_MODES), "idle"),
+        idle_after=s.get("idle_after", _min_duration(60), 1800.0),
     )
     backoff.done()
     s.done()
