@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.6.1
 
+- Published on PyPI: `pipx install rc-shepherd` or `uv tool install rc-shepherd`.
 - README: clearer introduction, badges, and absolute links so that it renders on PyPI; PyPI metadata (project links, classifiers); issue and pull request templates.
 
 ## 0.6.0

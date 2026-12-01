@@ -53,7 +53,7 @@ git clone https://github.com/herbalizer404/rc-shepherd && sh rc-shepherd/install
 - Run it again to upgrade. It asks before restarting the service (that interrupts work in progress in its sessions); without a terminal it leaves the service running.
 - Options: `--yes` (no questions), `--no-service`, `--ref TAG` (e.g. `--ref v0.4.1`, see [releases](https://github.com/herbalizer404/rc-shepherd/releases)), `--source SPEC` (any pip requirement: a checkout, a wheel, `git+ssh://git@github.com/herbalizer404/rc-shepherd.git` for a private copy).
 - Uninstall: `sh install.sh --uninstall`, or `--uninstall --purge` to also remove the configuration and state.
-- Without the script: `pipx install git+https://github.com/herbalizer404/rc-shepherd` (or `uv tool install ...`), then `rc-shepherd service install`.
+- Without the script, from [PyPI](https://pypi.org/project/rc-shepherd/): `pipx install rc-shepherd` (or `uv tool install rc-shepherd`), then `rc-shepherd service install`.
 
 ## Quick start
 
