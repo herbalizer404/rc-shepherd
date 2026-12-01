@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README: clearer introduction, badges, and absolute links so that it renders on PyPI; PyPI metadata (project links, classifiers); issue and pull request templates.
+
 ## 0.6.0
 
 - Claude Code updates: a server restarts on the new version once its sessions are idle (no running command, no transcript change for `idle_after`, default 30 minutes). Before, it waited for a server without sessions, which never happens: every server keeps a session open in its folder.

@@ -5,19 +5,34 @@ build-backend = "hatchling.build"
 [project]
 name = "rc-shepherd"
 dynamic = ["version"]
-description = "Keep Claude Code Remote Control servers alive for your projects, so you can pick them up from Claude mobile or desktop at any time."
+description = "Keep Claude Code Remote Control servers running for your projects (unofficial), so you can pick them up from the Claude app at any time."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = []
-keywords = ["claude", "claude-code", "remote-control", "systemd", "supervisor"]
+keywords = ["claude", "claude-code", "remote-control", "systemd", "supervisor", "self-hosted"]
 classifiers = [
+  "Development Status :: 4 - Beta",
   "Environment :: Console",
+  "Environment :: No Input/Output (Daemon)",
+  "Intended Audience :: Developers",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Software Development",
+  "Topic :: System :: Monitoring",
 ]
+
+[project.urls]
+Homepage = "https://github.com/herbalizer404/rc-shepherd"
+Changelog = "https://github.com/herbalizer404/rc-shepherd/blob/main/CHANGELOG.md"
+Issues = "https://github.com/herbalizer404/rc-shepherd/issues"
+Security = "https://github.com/herbalizer404/rc-shepherd/security/policy"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "coverage>=7.5", "ruff>=0.6"]

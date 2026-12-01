@@ -1,16 +1,35 @@
 # rc-shepherd
 
-Keep Claude Code [Remote Control](https://code.claude.com/docs) servers running for your projects, so you can pick any of them up from the Claude mobile app, Claude desktop or claude.ai/code at any time, without SSH-ing into the machine to type `claude rc`.
+**Keep your Claude Code projects one tap away on your phone.** rc-shepherd keeps a [Remote Control](https://code.claude.com/docs/en/remote-control) server running for every project you work on, so you can start or resume sessions from the Claude mobile app, Claude desktop or claude.ai/code at any time, without SSH-ing into the machine to type `claude rc` in tmux.
+
+[![CI](https://github.com/herbalizer404/rc-shepherd/actions/workflows/ci.yml/badge.svg)](https://github.com/herbalizer404/rc-shepherd/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/herbalizer404/rc-shepherd)](https://github.com/herbalizer404/rc-shepherd/releases)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![Coverage 100%](https://img.shields.io/badge/coverage-100%25-brightgreen)
+![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/herbalizer404/rc-shepherd/blob/main/LICENSE)
 
 > **Unofficial.** rc-shepherd is an independent community project. It is not affiliated with, endorsed by or supported by Anthropic. It runs the official, unmodified Claude Code CLI; "Claude" and "Claude Code" are trademarks of Anthropic.
 
-It is meant for people who work mostly remotely on their own headless Linux servers. One small supervisor (a single systemd user service) finds the projects you work on and keeps one `claude remote-control` server alive in each of them. It restarts servers that crash, stays out of the way of servers you start by hand, and lets you tune each project's permissions, spawn mode and capacity.
+It is meant for people who work on their own headless Linux machines (a home server, a VPS, a workstation you reach over SSH). One small supervisor, a single systemd user service with no dependencies, follows Claude Code itself: every project you trusted and used with `claude` gets its own `claude remote-control` server, kept alive across crashes, reboots, logouts and Claude Code updates.
+
+- **Zero setup per project**: open a folder with `claude` once, and it shows up in the app within a minute.
+- **Self-healing**: crashed servers restart with backoff; an expired login is reported instead of retried every few seconds.
+- **Update-aware**: after a Claude Code update, each server moves to the new version once its sessions are idle.
+- **Stays out of your way**: servers you start by hand are left alone, and option changes never interrupt a session unless you ask for it.
+- **Tunable**: permission mode, spawn mode (`same-dir` or one git worktree per session), capacity and filters, globally or per project.
 
 ```
 $ rc-shepherd status
 supervisor pid 272732 · config ~/.config/rc-shepherd/config.toml
 api                      · running · pid 275126 · up 3h 12m · 0 restart(s)
 web                      · running · pid 272734 · up 3h 12m · 1 restart(s)
+
+$ rc-shepherd list
+skip   /home/me  (home folder: Claude Code never saves its trust, so Remote Control cannot run there)
+serve  /home/me/code/api  (has Claude sessions)
+serve  /home/me/code/web  (has Claude sessions)
+skip   /home/me/code/demo  (untrusted: run `claude` there once)
 ```
 
 ## Requirements
@@ -25,7 +44,7 @@ web                      · running · pid 272734 · up 3h 12m · 1 restart(s)
 curl -fsSL https://raw.githubusercontent.com/herbalizer404/rc-shepherd/main/install.sh | sh
 ```
 
-The script installs rc-shepherd into its own virtual environment (`~/.local/share/rc-shepherd/venv`), links `rc-shepherd` into `~/.local/bin`, installs bash completion, asks before installing the user service, then runs `rc-shepherd doctor`. [Read it](install.sh) first if you prefer, or run it from a checkout:
+The script installs rc-shepherd into its own virtual environment (`~/.local/share/rc-shepherd/venv`), links `rc-shepherd` into `~/.local/bin`, installs bash completion, asks before installing the user service, then runs `rc-shepherd doctor`. [Read it](https://github.com/herbalizer404/rc-shepherd/blob/main/install.sh) first if you prefer, or run it from a checkout:
 
 ```bash
 git clone https://github.com/herbalizer404/rc-shepherd && sh rc-shepherd/install.sh
@@ -75,7 +94,7 @@ Then open the Claude app: the project shows up as a Remote Control environment w
 
 ## Configuration
 
-`~/.config/rc-shepherd/config.toml`: every key is optional, unknown keys are rejected. See [`config.example.toml`](src/rc_shepherd/config.example.toml) for the full reference.
+`~/.config/rc-shepherd/config.toml`: every key is optional, unknown keys are rejected. See [`config.example.toml`](https://github.com/herbalizer404/rc-shepherd/blob/main/src/rc_shepherd/config.example.toml) for the full reference.
 
 ```toml
 [discovery]
@@ -119,7 +138,7 @@ Option changes are applied when a server next starts, so a reload never interrup
 - `settings` files are passed with `--settings`. Keep them outside the projects (sessions could edit them) and not writable by other users; `doctor` checks both.
 - Sessions run on this machine with your user's rights. Anyone who can use your Claude account can use them.
 - Servers run with the service's `PATH`, captured when you run `service install` (`--path` to override).
-- See [SECURITY.md](SECURITY.md) for the security design and how to report a vulnerability.
+- See [SECURITY.md](https://github.com/herbalizer404/rc-shepherd/blob/main/SECURITY.md) for the security design and how to report a vulnerability.
 
 ## How it works
 
@@ -168,8 +187,8 @@ PYTHONSAFEPATH=1 .venv/bin/coverage run -m pytest && .venv/bin/coverage report  
 RC_SHEPHERD_INTEGRATION=1 .venv/bin/pytest tests/test_install_script.py           # full install.sh run (uses PyPI)
 ```
 
-Tests use a fake `claude` executable and never start a real Remote Control server. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Tests use a fake `claude` executable and never start a real Remote Control server. See [CONTRIBUTING.md](https://github.com/herbalizer404/rc-shepherd/blob/main/CONTRIBUTING.md).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](https://github.com/herbalizer404/rc-shepherd/blob/main/LICENSE)
