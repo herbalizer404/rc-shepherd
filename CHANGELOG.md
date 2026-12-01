@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README: animated terminal demo; repository link preview image (`docs/assets/`).
+
 ## 0.6.1
 
 - Published on PyPI: `pipx install rc-shepherd` or `uv tool install rc-shepherd`.

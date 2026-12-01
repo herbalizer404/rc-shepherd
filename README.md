@@ -9,6 +9,8 @@
 ![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/herbalizer404/rc-shepherd/blob/main/LICENSE)
 
+![rc-shepherd demo: pipx install, service install, list, status](https://raw.githubusercontent.com/herbalizer404/rc-shepherd/main/docs/assets/demo.svg)
+
 > **Unofficial.** rc-shepherd is an independent community project. It is not affiliated with, endorsed by or supported by Anthropic. It runs the official, unmodified Claude Code CLI; "Claude" and "Claude Code" are trademarks of Anthropic.
 
 It is meant for people who work on their own headless Linux machines (a home server, a VPS, a workstation you reach over SSH). One small supervisor, a single systemd user service with no dependencies, follows Claude Code itself: every project you trusted and used with `claude` gets its own `claude remote-control` server, kept alive across crashes, reboots, logouts and Claude Code updates.
